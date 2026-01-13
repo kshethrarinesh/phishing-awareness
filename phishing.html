@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PhishGuard | Secure Link Detector</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    /* --- CSS Variables & Reset --- */
+    :root {
+      --primary: #4f46e5;       
+      --primary-hover: #4338ca;
+      --bg-gradient: linear-gradient(135deg, #0f172a, #334155);
+      --card-bg: #ffffff;
+      --text-dark: #1e293b;
+      --text-light: #64748b;
+      --danger: #ef4444;
+      --success: #10b981;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    /* --- Container & Animation --- */
+    .container {
+      background: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+      width: 100%;
+      max-width: 500px;
+      padding: 30px;
+      text-align: center;
+      position: relative;
+      display: none; /* Hidden by default */
+      animation: slideIn 0.4s ease-out;
+    }
+
+    .active-page { display: block; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --- Typography & Icons --- */
+    h1, h2 { color: var(--text-dark); margin-top: 0; }
+    p { color: var(--text-light); line-height: 1.6; font-size: 15px; }
+    
+    .icon-large {
+      width: 60px;
+      height: 60px;
+      margin-bottom: 15px;
+      fill: var(--primary);
+    }
+
+    /* --- Form Elements --- */
+    label {
+      display: block;
+      text-align: left;
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: var(--text-dark);
+    }
+
+    textarea, select {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      margin-bottom: 20px;
+      resize: none;
+      font-family: inherit;
+    }
+
+    textarea:focus { border-color: var(--primary); outline: none; }
+
+    /* --- Buttons --- */
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 10px;
+    }
+
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-outline { background: white; border: 2px solid var(--border); color: var(--text-light); }
+    .btn-outline:hover { border-color: var(--text-dark); color: var(--text-dark); }
+    
+    .btn-danger { background: #fee2e2; color: var(--danger); font-size: 14px; }
+
+    /* --- Results Section --- */
+    .result-box {
+      margin-top: 10px;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: left;
+      font-size: 14px;
+      display: none;
+    }
+    .safe { background: #dcfce7; color: #14532d; border-left: 4px solid var(--success); }
+    .danger { background: #fee2e2; color: #7f1d1d; border-left: 4px solid var(--danger); }
+
+    /* --- History List Styles --- */
+    .history-list {
+      list-style: none;
+      padding: 0;
+      max-height: 300px;
+      overflow-y: auto;
+      text-align: left;
+      margin-bottom: 20px;
+    }
+
+    .history-item {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .badge {
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+    .badge-safe { background: #dcfce7; color: var(--success); }
+    .badge-danger { background: #fee2e2; color: var(--danger); }
+    .timestamp { font-size: 11px; color: #94a3b8; display: block; margin-top: 4px;}
+
+    /* --- Tips Page Styles --- */
+    .tips-list {
+      list-style: none;
+      padding: 0;
+      text-align: left;
+      margin-bottom: 25px;
+    }
+    .tip-item {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 15px;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 8px;
+    }
+    .tip-icon {
+      font-size: 20px;
+      margin-right: 12px;
+      min-width: 25px;
+    }
+    .tip-text strong {
+      display: block;
+      color: var(--text-dark);
+      margin-bottom: 4px;
+    }
+    .tip-text span {
+      font-size: 13px;
+      color: var(--text-light);
+    }
+
+  </style>
+</head>
+<body>
+
+  <div id="page-1" class="container active-page">
+    <svg class="icon-large" viewBox="0 0 24 24">
+      <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/>
+    </svg>
+    <h1>PhishGuard</h1>
+    <p>Real-time protection against malicious links and email scams. Detect threats before they happen.</p>
+    
+    <button class="btn btn-primary" onclick="goToPage(2)">Start Detection</button>
+    <button class="btn btn-outline" onclick="goToPage(3)">View Analysis History</button>
+    <button class="btn btn-outline" onclick="goToPage(4)">🛡️ How to stay safe?</button>
+  </div>
+
+
+  <div id="page-2" class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+      <h2>Scanner</h2>
+      <button onclick="goToPage(3)" style="background:none; border:none; cursor:pointer; color:var(--primary); font-size:14px; font-weight:bold;">History &#x21bb;</button>
+    </div>
+
+    <label>Select Type</label>
+    <select id="inputType">
+      <option value="Link">Website URL</option>
+      <option value="Email">Email Content</option>
+    </select>
+
+    <label>Paste Content</label>
+    <textarea id="inputText" rows="4" placeholder="Paste the suspicious link or text here..."></textarea>
+
+    <div id="resultDisplay" class="result-box"></div>
+
+    <button class="btn btn-primary" onclick="analyzeContent()">Analyze Now</button>
+    <button class="btn btn-outline" onclick="goToPage(1)">Back to Home</button>
+  </div>
+
+
+  <div id="page-3" class="container">
+    <h2>Analysis History</h2>
+    <p style="margin-bottom: 15px; font-size: 14px;">Recent scans stored on this device.</p>
+    
+    <div id="historyContainer">
+      <ul id="historyList" class="history-list"></ul>
+      <p id="emptyMsg" style="display:none; font-size:13px; color:#94a3b8;">No history found.</p>
+    </div>
+
+    <button class="btn btn-danger" onclick="clearHistory()">Clear History</button>
+    <button class="btn btn-outline" onclick="goToPage(2)">Back to Scanner</button>
+  </div>
+
+
+  <div id="page-4" class="container">
+    <h2>Prevention Tips</h2>
+    <p style="margin-bottom: 20px;">Follow these rules to keep your data secure.</p>
+
+    <ul class="tips-list">
+      <li class="tip-item">
+        <div class="tip-icon">📧</div>
+        <div class="tip-text">
+          <strong>Check the Sender</strong>
+          <span>Ensure the email address matches the official company domain exactly.</span>
+        </div>
+      </li>
+      <li class="tip-item">
+        <div class="tip-icon">🔒</div>
+        <div class="tip-text">
+          <strong>Enable 2FA</strong>
+          <span>Always turn on Two-Factor Authentication for banking and social media.</span>
+        </div>
+      </li>
+      <li class="tip-item">
+        <div class="tip-icon">🖱️</div>
+        <div class="tip-text">
+          <strong>Hover Before Clicking</strong>
+          <span>Hover over links to preview the actual URL before you click.</span>
+        </div>
+      </li>
+      <li class="tip-item">
+        <div class="tip-icon">🛑</div>
+        <div class="tip-text">
+          <strong>Beware of Urgency</strong>
+          <span>Scammers use phrases like "Act Now" or "Account Suspended" to panic you.</span>
+        </div>
+      </li>
+    </ul>
+
+    <button class="btn btn-primary" onclick="goToPage(2)">Run a Scan</button>
+    <button class="btn btn-outline" onclick="goToPage(1)">Back to Home</button>
+  </div>
+
+
+  <script>
+    // --- 1. Navigation Logic ---
+    function goToPage(pageNum) {
+      document.querySelectorAll('.container').forEach(el => el.classList.remove('active-page'));
+      document.getElementById(`page-${pageNum}`).classList.add('active-page');
+
+      if(pageNum === 3) loadHistory();
+      if(pageNum === 2) document.getElementById('resultDisplay').style.display = 'none';
+    }
+
+    // --- 2. Analysis Logic ---
+    function analyzeContent() {
+      const input = document.getElementById('inputText').value.trim();
+      const type = document.getElementById('inputType').value;
+      const resultBox = document.getElementById('resultDisplay');
+
+      if (!input) { alert("Please enter text to analyze."); return; }
+
+      const suspiciousWords = ["urgent", "verify", "password", "bank", "suspended", "click here", "login", "bit.ly", "ngrok"];
+      const foundThreats = suspiciousWords.filter(w => input.toLowerCase().includes(w));
+      const isDangerous = foundThreats.length > 0;
+
+      resultBox.style.display = 'block';
+      if (isDangerous) {
+        resultBox.className = "result-box danger";
+        resultBox.innerHTML = `<strong>⚠️ Suspicious!</strong> Found keywords: ${foundThreats.join(", ")}`;
+      } else {
+        resultBox.className = "result-box safe";
+        resultBox.innerHTML = `<strong>✅ Looks Safe.</strong> No common threats found.`;
+      }
+
+      saveToHistory(type, input, isDangerous);
+    }
+
+    // --- 3. History Management ---
+    function saveToHistory(type, text, isDangerous) {
+      const history = JSON.parse(localStorage.getItem('phishHistory') || '[]');
+      const newEntry = {
+        type: type,
+        text: text.length > 25 ? text.substring(0, 25) + "..." : text,
+        status: isDangerous ? "Danger" : "Safe",
+        date: new Date().toLocaleTimeString()
+      };
+      history.unshift(newEntry);
+      localStorage.setItem('phishHistory', JSON.stringify(history));
+    }
+
+    function loadHistory() {
+      const history = JSON.parse(localStorage.getItem('phishHistory') || '[]');
+      const listElement = document.getElementById('historyList');
+      const emptyMsg = document.getElementById('emptyMsg');
+
+      listElement.innerHTML = "";
+      if (history.length === 0) { emptyMsg.style.display = "block"; return; }
+      emptyMsg.style.display = "none";
+
+      history.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'history-item';
+        const badgeClass = item.status === 'Safe' ? 'badge-safe' : 'badge-danger';
+        li.innerHTML = `
+          <div><strong>${item.type}</strong>: ${item.text} <span class="timestamp">${item.date}</span></div>
+          <span class="badge ${badgeClass}">${item.status}</span>
+        `;
+        listElement.appendChild(li);
+      });
+    }
+
+    function clearHistory() {
+      localStorage.removeItem('phishHistory');
+      loadHistory();
+    }
+  </script>
+
+</body>
+</html>
